@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Reset et layout de base */
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Drawer layout personnalisé */
+.drawer {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  position: relative;
+}
+
+.drawer-toggle {
+  display: none;
+}
+
+.drawer-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+}
+
+.drawer-content > main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.drawer-side {
+  position: fixed;
+  top: 0;
+  left: -100%;
+  width: 16rem;
+  height: 100vh;
+  z-index: 40;
+  transition: left 0.3s ease;
+}
+
+.drawer-toggle:checked ~ .drawer-side {
+  left: 0;
+}
+
+.drawer-overlay {
+  display: none;
+}
+
+.drawer-toggle:checked ~ .drawer-side .drawer-overlay {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: black;
+  opacity: 0.5;
+  z-index: 30;
+}
+
+/* Desktop: afficher la sidebar à côté */
+@media (min-width: 1024px) {
+  .drawer {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+  }
+  
+  .drawer-content {
+    grid-column: 2;
+  }
+  
+  .drawer-side {
+    position: static;
+    left: auto;
+    grid-column: 1;
+    width: 100%;
+  }
+  
+  .drawer-toggle {
+    display: none;
+  }
+  
+  .drawer-overlay {
+    display: none !important;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--bc) / 0.3); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--bc) / 0.5); }
+
+/* Card improvements */
+.card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* PDF */
+.pdf-optimized .drawer-side,
+.pdf-optimized header,
+.pdf-optimized #pdf-btn { display: none !important; }

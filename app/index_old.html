@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="wordpress">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planning Études — INFO L1</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
+</head>
+<body class="bg-base-100 text-base-content min-h-screen">
+
+  <div id="app" style="display:none" class="drawer lg:drawer-open">
+    <input id="drawer-toggle" type="checkbox" class="drawer-toggle" />
+
+    <!-- ── Page content ── -->
+    <div class="drawer-content flex flex-col min-h-screen bg-[#f0f0f1]">
+
+      <!-- Top bar -->
+      <header class="bg-white border-b border-[#c3c4c7] px-4 py-3 gap-3 flex shrink-0 items-center sticky top-0 z-20">
+        <label for="drawer-toggle" class="btn btn-ghost btn-sm lg:hidden hover:bg-gray-100">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </label>
+
+        <div class="flex-1 min-w-0 flex items-center gap-3">
+          <h1 id="page-title" class="text-lg sm:text-2xl font-normal tracking-tight truncate text-[#1d2327]"></h1>
+          <p id="page-subtitle" class="text-xs sm:text-[13px] text-[#3c434a] truncate hidden sm:inline-block font-normal"></p>
+        </div>
+
+        <button id="pdf-btn" class="border border-[#2271b1] text-[#2271b1] bg-[#f6f7f7] hover:bg-[#f0f0f1] px-3 py-1 rounded-sm text-[13px] transition-colors flex items-center gap-1.5 font-medium shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span class="hidden sm:inline">PDF</span>
+        </button>
+      </header>
+
+      <!-- Main -->
+      <main class="flex-1 overflow-y-auto bg-[#f0f0f1]">
+        <div id="page-content" class="min-h-full"></div>
+      </main>
+    </div>
+
+    <!-- ── Sidebar ── -->
+    <div class="drawer-side">
+      <label for="drawer-toggle" aria-label="close sidebar" class="drawer-overlay"></label>
+      <aside class="w-64 bg-neutral text-neutral-content flex flex-col min-h-full">
+
+        <!-- Logo -->
+        <div class="px-5 py-4 flex-shrink-0 bg-[#121618]">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">📚</span>
+            <div>
+              <div class="font-bold text-base leading-tight text-white mb-0.5">Planning Études</div>
+              <div class="text-[10px] text-white/50 uppercase tracking-widest font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary inline-block"></span>INFO L1 • UY1</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nav -->
+        <nav class="flex-1 overflow-y-auto px-3 py-3">
+          <ul id="sidebar-nav" class="menu menu-sm gap-0.5 p-0"></ul>
+        </nav>
+
+        <!-- Footer -->
+        <div class="px-5 py-4 text-[10px] text-neutral-content/40 text-center flex-shrink-0 uppercase tracking-wider font-semibold">
+          Université de Yaoundé 1
+        </div>
+      </aside>
+    </div>
+
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
