@@ -10,8 +10,8 @@ export function renderExamCards(exams: Exam[]): string {
     const cd = examCountdown(exam)
     const accent = DAY_ACCENT[exam.jour] ?? 'border-l-primary'
     return `
-      <div class="bg-white border border-[#c3c4c7] border-l-4 ${accent} rounded-lg shadow-sm flex flex-col"
-           style="animation: fadeSlideIn 0.4s ease ${i * 0.08}s both">
+      <div class="bg-white border border-l-4 ${accent} rounded-lg shadow-sm flex flex-col"
+           style="animation: fadeSlideIn 0.4s ease ${i * 0.08}s both; border-color: var(--border);">
         <div class="p-4 sm:p-5">
           <div class="flex flex-col sm:flex-row justify-between items-start gap-3 mb-3">
             <div class="flex-1 min-w-0">

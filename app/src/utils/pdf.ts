@@ -10,9 +10,10 @@ export async function exportPDF(
   container.classList.add('pdf-optimized')
   await new Promise(r => setTimeout(r, 120))
   try {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-white')?.trim() || '#ffffff'
     const canvas = await html2canvas(container, {
       scale, useCORS: true, allowTaint: true,
-      backgroundColor: '#ffffff',
+      backgroundColor: bg,
       width: container.offsetWidth,
       height: container.offsetHeight,
       scrollX: 0, scrollY: 0,

@@ -7,6 +7,8 @@ import { renderTipsBlock } from '../components/WeekCCCards'
 import type { RevisionDay } from '../types'
 import { renderTechniqueCards } from '../components/TechniqueCards'
 import { renderGradeSimulator } from '../components/GradeSimulator'
+import { renderDashboard } from '../components/Dashboard'
+import { renderPomodoroTimer } from '../components/PomodoroTimer'
 import { SCHEDULE_S1_CSV, SCHEDULE_S1_HEADERS } from '../data/scheduleS1'
 import { SCHEDULE_S2, SCHEDULE_S2_HEADERS } from '../data/scheduleS2'
 import { SCHEDULE_S2_REVISION_CSV, SCHEDULE_S2_REVISION_HEADERS } from '../data/scheduleS2Revision'
@@ -23,6 +25,7 @@ export let activeCcTab = 's1'
 export function setActiveCcTab(tab: string) { activeCcTab = tab }
 
 const PAGE_TITLES: Record<RouteId, { title: string; subtitle: string }> = {
+  'dashboard':           { title: '🏠 Tableau de bord', subtitle: 'Vue d\'ensemble • Planning Études' },
   'schedule-s1':         { title: 'Emploi du temps de révision', subtitle: 'Planning hebdomadaire • Semestre 1' },
   'schedule-s2':         { title: 'Emploi du temps', subtitle: 'Filière INFO L1 • Semestre 2 • 2025-2026' },
   'revision-s2':         { title: 'Révision Semestre 2', subtitle: 'Planning hebdomadaire • GP1 par UE' },
@@ -32,10 +35,14 @@ const PAGE_TITLES: Record<RouteId, { title: string; subtitle: string }> = {
   'revision-sn':         { title: '🎯 Révision Session Normale', subtitle: 'Préparation intensive • Février 2026 • 3 semaines' },
   'techniques':          { title: "🧠 Techniques d'étude efficaces", subtitle: 'Méthodes scientifiquement prouvées' },
   'simulateur':          { title: '🧮 Simulateur de Moyenne', subtitle: 'Calcul universitaire automatique et personnalisé' },
+  'pomodoro':            { title: '🍅 Timer Pomodoro', subtitle: 'Technique de productivité • 25 min de focus intense' },
 }
 
 export function renderPage(routeId: RouteId): string {
   switch (routeId) {
+    case 'dashboard':
+      return renderDashboard()
+
     case 'schedule-s1':
       return renderScheduleTable(SCHEDULE_S1_CSV, SCHEDULE_S1_HEADERS, routeId)
 
@@ -211,6 +218,9 @@ export function renderPage(routeId: RouteId): string {
 
     case 'simulateur':
       return renderGradeSimulator()
+
+    case 'pomodoro':
+      return renderPomodoroTimer()
   }
 }
 

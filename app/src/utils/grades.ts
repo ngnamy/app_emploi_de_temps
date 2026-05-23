@@ -1,3 +1,5 @@
+import { safeLocalStorage, saveLocalStorage } from './storage'
+
 export interface GradeEntry {
   id: string
   semester: 'S1' | 'S2'
@@ -10,7 +12,6 @@ export interface GradeEntry {
 
 const STORAGE_KEY = 'planning_grades'
 
-// Initial default grades to show users how it works
 const DEFAULT_GRADES: GradeEntry[] = [
   { id: 'def1', semester: 'S1', name: 'INF 111', credits: 6, cc: null, tp: null, sn: null },
   { id: 'def2', semester: 'S1', name: 'INF 121', credits: 5, cc: null, tp: null, sn: null },
@@ -19,21 +20,16 @@ const DEFAULT_GRADES: GradeEntry[] = [
 ]
 
 export function getGrades(): GradeEntry[] {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    if (!data) {
-      // Initialize with defaults if empty
-      saveGrades(DEFAULT_GRADES)
-      return DEFAULT_GRADES
-    }
-    return JSON.parse(data)
-  } catch { 
-    return [] 
+  const data = localStorage.getItem(STORAGE_KEY)
+  if (!data) {
+    saveGrades(DEFAULT_GRADES)
+    return DEFAULT_GRADES
   }
+  return safeLocalStorage<GradeEntry[]>(STORAGE_KEY, DEFAULT_GRADES)
 }
 
 export function saveGrades(grades: GradeEntry[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(grades))
+  saveLocalStorage(STORAGE_KEY, grades)
 }
 
 export function calculateUE(g: GradeEntry): number | null {

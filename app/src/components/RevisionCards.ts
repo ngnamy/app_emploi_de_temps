@@ -1,6 +1,7 @@
 import type { RevisionDay } from '../types'
 import { DAY_EMOJIS, DAY_BORDER, SESSION_ICONS } from '../utils/activity'
 import { applyCustomRevisions } from '../utils/customRevisions'
+import { isSessionCompleted } from '../utils/completedSessions'
 
 const SESSION_STYLES: Record<string, string> = {
   matin:       'bg-amber-500/10 border-amber-500/20 text-amber-900',
@@ -21,14 +22,21 @@ export function renderRevisionCards(listId: string, baseDays: RevisionDay[], sta
     const isExtra = i >= baseCount
     const extraIndex = i - baseCount
 
-    const sessions = day.sessions.map(s => {
+    const sessions = day.sessions.map((s, sessionIdx) => {
       const style = SESSION_STYLES[s.type] ?? 'bg-slate-500/10 border-slate-500/20 text-slate-900'
+      const isCompleted = isSessionCompleted(listId, i, sessionIdx)
+      const completedClass = isCompleted ? 'session-completed' : ''
+      const checkedAttr = isCompleted ? 'checked' : ''
+
       return `
-      <div class="rounded-xl p-3 sm:p-4 transition-colors border ${style} hover:bg-opacity-20 flex flex-col gap-1.5 h-full shadow-sm">
+      <div class="rev-session-item rounded-xl p-3 sm:p-4 transition-colors border ${style} hover:bg-opacity-20 flex flex-col gap-1.5 h-full shadow-sm relative ${completedClass}">
+        <div class="session-checkbox-wrapper">
+          <input type="checkbox" class="session-checkbox" data-list="${listId}" data-day="${i}" data-session="${sessionIdx}" ${checkedAttr} title="Marquer comme fait" />
+        </div>
         <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-60">
           ${SESSION_ICONS[s.type] ?? '⏰'} <span>${s.time}</span>
         </div>
-        <div class="text-sm font-medium leading-relaxed">${s.content}</div>
+        <div class="session-content text-sm font-medium leading-relaxed pr-6">${s.content}</div>
       </div>`
     }).join('')
 

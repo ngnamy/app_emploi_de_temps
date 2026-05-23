@@ -1,5 +1,6 @@
 // ─── Routes ───────────────────────────────────────────────────────────────────
 export type RouteId =
+  | 'dashboard'
   | 'schedule-s1'
   | 'schedule-s2'
   | 'revision-s2'
@@ -9,12 +10,13 @@ export type RouteId =
   | 'revision-sn'
   | 'techniques'
   | 'simulateur'
+  | 'pomodoro'
 
 export interface Route {
   id: RouteId
   label: string
   icon: string
-  group: 'semestres' | 'cc' | 'sn' | 'outils'
+  group: 'accueil' | 'semestres' | 'cc' | 'sn' | 'outils'
 }
 
 // ─── Schedule ─────────────────────────────────────────────────────────────────

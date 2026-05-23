@@ -1,3 +1,4 @@
+import './features.css'
 import './style.css'
 import type { RouteId } from './types'
 import { ROUTES } from './router/routes'
@@ -8,9 +9,15 @@ import { saveCustomEvent, deleteCustomEvent, getEventsForSlot, updateCustomEvent
 import { saveCustomRow, deleteCustomRow } from './utils/customRows'
 import { saveCustomRevision, addCCSemester, deleteCCSemester, addSNWeek, deleteSNWeek, addExtraDay, deleteExtraDay } from './utils/customRevisions'
 import { getGrades, saveGrades } from './utils/grades'
+import { initTheme, toggleTheme, getTheme } from './utils/theme'
+import { triggerImport, downloadExport } from './utils/exportImport'
+import { showToast } from './utils/toast'
+import { toggleSessionCompleted } from './utils/completedSessions'
+import { incrementPomodoroStats } from './components/PomodoroTimer'
+import { generateId } from './utils/storage'
 
 // ─── State ────────────────────────────────────────────────────────────────────
-let currentRoute: RouteId = (location.hash.slice(1) as RouteId) || 'schedule-s1'
+let currentRoute: RouteId = (location.hash.slice(1) as RouteId) || 'dashboard'
 let sidebarOpen = false
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
@@ -30,6 +37,7 @@ function buildSidebar(): void {
   ROUTES.forEach(r => { (groups[r.group] ??= []).push(r) })
 
   const groupLabels: Record<string, string> = {
+    accueil: 'Accueil',
     semestres: 'Semestres',
     cc: 'Contrôle Continu',
     sn: 'Session Normale',
@@ -87,6 +95,11 @@ function navigate(routeId: RouteId): void {
     pageContent.style.transition = 'opacity 0.25s ease, transform 0.25s ease'
     pageContent.style.opacity = '1'
     pageContent.style.transform = 'translateY(0)'
+
+    // Re-initialize Pomodoro timer logic if needed after content is rendered
+    if (routeId === 'pomodoro') {
+      initPomodoro()
+    }
   }, 120)
 
   // Update active nav link
@@ -97,6 +110,127 @@ function navigate(routeId: RouteId): void {
 
   // Close sidebar on mobile
   closeSidebar()
+}
+
+// ─── Pomodoro Logic ───────────────────────────────────────────────────────────
+let pomoInterval: number | null = null
+let pomoTimeLeft = 25 * 60
+let pomoTotalTime = 25 * 60
+let pomoIsRunning = false
+
+function initPomodoro() {
+  const startBtn = document.getElementById('pomo-start-btn')
+  const pauseBtn = document.getElementById('pomo-pause-btn')
+  const resetBtn = document.getElementById('pomo-reset-btn')
+  const modeBtns = document.querySelectorAll('.pomo-mode')
+
+  if (!startBtn) return // Not on pomodoro page
+
+  // Clear any existing interval
+  if (pomoInterval) clearInterval(pomoInterval)
+  pomoIsRunning = false
+  updatePomoDisplay()
+
+  startBtn.addEventListener('click', () => {
+    if (!pomoIsRunning) {
+      pomoIsRunning = true
+      startBtn.style.display = 'none'
+      pauseBtn!.style.display = 'flex'
+      
+      pomoInterval = window.setInterval(() => {
+        pomoTimeLeft--
+        updatePomoDisplay()
+        
+        if (pomoTimeLeft <= 0) {
+          clearInterval(pomoInterval!)
+          pomoIsRunning = false
+          startBtn.style.display = 'flex'
+          pauseBtn!.style.display = 'none'
+          
+          // Play sound
+          const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3')
+          audio.play().catch(e => console.log('Audio play failed', e))
+          
+          // Show notification
+          if (Notification.permission === 'granted') {
+            new Notification('Pomodoro terminé !', { body: 'Il est temps de changer d\'activité.' })
+          }
+          showToast('Session terminée ! 🎉', 'success')
+          
+          // Increment stats if it was a work session
+          const activeMode = document.querySelector('.pomo-mode.active')?.getAttribute('data-pomo-mode')
+          if (activeMode === 'work') {
+            incrementPomodoroStats()
+            pageContent.innerHTML = renderPage(currentRoute)
+            initPomodoro() // Re-bind
+          }
+        }
+      }, 1000)
+    }
+  })
+
+  pauseBtn!.addEventListener('click', () => {
+    pomoIsRunning = false
+    clearInterval(pomoInterval!)
+    startBtn.style.display = 'flex'
+    pauseBtn!.style.display = 'none'
+  })
+
+  resetBtn!.addEventListener('click', () => {
+    pomoIsRunning = false
+    clearInterval(pomoInterval!)
+    pomoTimeLeft = pomoTotalTime
+    updatePomoDisplay()
+    startBtn.style.display = 'flex'
+    pauseBtn!.style.display = 'none'
+  })
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('active'))
+      btn.classList.add('active')
+      const mins = parseInt(btn.getAttribute('data-duration')!, 10)
+      pomoTotalTime = mins * 60
+      pomoTimeLeft = pomoTotalTime
+      
+      const phaseEl = document.getElementById('pomo-phase')!
+      const mode = btn.getAttribute('data-pomo-mode')
+      if (mode === 'work') {
+        phaseEl.innerHTML = '🍅 Travail'
+        phaseEl.style.background = 'var(--pomo-bg)'
+        phaseEl.style.color = 'var(--pomo-text)'
+        document.documentElement.style.setProperty('--pomo-progress', 'var(--pomo-progress)')
+      } else {
+        phaseEl.innerHTML = mode === 'short' ? '☕ Pause courte' : '🌴 Pause longue'
+        phaseEl.style.background = 'var(--pomo-success-bg)'
+        phaseEl.style.color = 'var(--pomo-success)'
+        document.documentElement.style.setProperty('--pomo-progress', 'var(--pomo-success)')
+      }
+      
+      if (pomoIsRunning) {
+        pomoIsRunning = false
+        clearInterval(pomoInterval!)
+        startBtn.style.display = 'flex'
+        pauseBtn!.style.display = 'none'
+      }
+      updatePomoDisplay()
+    })
+  })
+}
+
+function updatePomoDisplay() {
+  const timeEl = document.getElementById('pomo-time')
+  const circleEl = document.getElementById('pomo-progress-circle')
+  if (!timeEl || !circleEl) return
+
+  const mins = Math.floor(pomoTimeLeft / 60)
+  const secs = pomoTimeLeft % 60
+  timeEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+
+  // Update ring progress (circumference is ~565.49)
+  const progress = pomoTimeLeft / pomoTotalTime
+  const dashoffset = 565.49 * (1 - progress)
+  circleEl.setAttribute('stroke-dashoffset', dashoffset.toString())
 }
 
 // ─── Events & Modal ───────────────────────────────────────────────────────────
@@ -173,6 +307,26 @@ document.getElementById('revision-form')?.addEventListener('submit', (e) => {
 })
 
 document.addEventListener('click', e => {
+  // Session Checkbox
+  const checkbox = (e.target as HTMLElement).closest('.session-checkbox') as HTMLInputElement
+  if (checkbox) {
+    e.stopPropagation()
+    const listId = checkbox.getAttribute('data-list')!
+    const dayIdx = parseInt(checkbox.getAttribute('data-day')!, 10)
+    const sessionIdx = parseInt(checkbox.getAttribute('data-session')!, 10)
+    
+    const isCompleted = toggleSessionCompleted(listId, dayIdx, sessionIdx)
+    const sessionItem = checkbox.closest('.rev-session-item')
+    if (sessionItem) {
+      sessionItem.classList.toggle('session-completed', isCompleted)
+    }
+    
+    if (isCompleted) {
+      showToast('Session terminée ! Beau travail 💪', 'success')
+    }
+    return
+  }
+
   const deleteBtn = (e.target as HTMLElement).closest('.delete-event-btn')
   if (deleteBtn) {
     e.stopPropagation()
@@ -347,7 +501,7 @@ document.addEventListener('click', e => {
     const sem = addUeBtn.getAttribute('data-sem') as 'S1' | 'S2'
     const grades = getGrades()
     grades.push({
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      id: generateId('ue_'),
       semester: sem,
       name: '',
       credits: 4,
@@ -462,7 +616,7 @@ document.addEventListener('change', e => {
         grades[index].name = input.value
       } else {
         const val = input.value.trim() === '' ? null : parseFloat(input.value)
-        ;(grades[index] as any)[field] = val
+        grades[index] = { ...grades[index], [field]: val }
       }
       saveGrades(grades)
       pageContent.innerHTML = renderPage(currentRoute)
@@ -482,6 +636,51 @@ menuToggle.addEventListener('click', toggleSidebar)
 
 // Close sidebar when clicking overlay
 sidebarOverlay.addEventListener('click', closeSidebar)
+
+// ─── App Globals Initialization ───────────────────────────────────────────────
+
+// Request notification permission for Pomodoro
+if ('Notification' in window && Notification.permission === 'default') {
+  Notification.requestPermission()
+}
+
+// Theme setup
+initTheme()
+const themeBtn = document.getElementById('theme-toggle-btn')
+if (themeBtn) {
+  const updateThemeUI = (theme: string) => {
+    const icon = document.getElementById('theme-icon')!
+    const label = document.getElementById('theme-label')!
+    icon.textContent = theme === 'dark' ? '☀️' : '🌙'
+    label.textContent = theme === 'dark' ? 'Mode clair' : 'Mode sombre'
+  }
+  
+  updateThemeUI(getTheme())
+  
+  themeBtn.addEventListener('click', () => {
+    const newTheme = toggleTheme()
+    updateThemeUI(newTheme)
+  })
+}
+
+// Export/Import buttons
+document.getElementById('export-btn')?.addEventListener('click', () => {
+  downloadExport()
+  showToast('Données exportées avec succès', 'success')
+})
+
+document.getElementById('import-btn')?.addEventListener('click', () => {
+  if (confirm("Attention : L'importation écrasera toutes vos données actuelles. Continuer ?")) {
+    triggerImport((res) => {
+      if (res.success) {
+        showToast('Données restaurées ! Rechargement...', 'success')
+        setTimeout(() => location.reload(), 1500)
+      } else {
+        showToast(res.error || "Erreur lors de l'importation", 'error')
+      }
+    })
+  }
+})
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 buildSidebar()

@@ -1,4 +1,5 @@
 import type { RevisionDay } from '../types'
+import { safeLocalStorage, saveLocalStorage, generateId } from './storage'
 
 export interface CCSemester {
   id: string
@@ -15,48 +16,34 @@ export interface SNWeek {
 }
 
 export function getCCSemesters(): CCSemester[] {
-  try {
-    const data = localStorage.getItem(SEMESTERS_KEY)
-    if (data) return JSON.parse(data)
-  } catch {}
-  // Default values
-  return [
+  return safeLocalStorage<CCSemester[]>(SEMESTERS_KEY, [
     { id: 's1', name: 'Semestre 1' },
     { id: 's2', name: 'Semestre 2' }
-  ]
+  ])
 }
 
 export function addCCSemester(name: string): string {
   const sems = getCCSemesters()
-  const id = 's' + Date.now().toString(36)
+  const id = generateId('sem_')
   sems.push({ id, name })
-  localStorage.setItem(SEMESTERS_KEY, JSON.stringify(sems))
+  saveLocalStorage(SEMESTERS_KEY, sems)
   return id
 }
 
 export function deleteCCSemester(id: string) {
   let sems = getCCSemesters()
   sems = sems.filter(s => s.id !== id)
-  localStorage.setItem(SEMESTERS_KEY, JSON.stringify(sems))
-  
-  // Also clean up any custom revisions tied to this semester
-  try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    if (data) {
-      const all = JSON.parse(data)
-      delete all['cc-' + id]
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
-    }
-  } catch {}
+  saveLocalStorage(SEMESTERS_KEY, sems)
+
+  const data = safeLocalStorage<Record<string, Record<number, Partial<RevisionDay>>>>(STORAGE_KEY, {})
+  delete data['cc-' + id]
+  saveLocalStorage(STORAGE_KEY, data)
 }
 
 export function getSNWeeks(semId: string): SNWeek[] {
-  try {
-    const data = localStorage.getItem(SN_WEEKS_KEY_PREFIX + semId)
-    if (data) return JSON.parse(data)
-  } catch {}
-  
-  // Default weeks for S1
+  const data = safeLocalStorage<SNWeek[] | null>(SN_WEEKS_KEY_PREFIX + semId, null)
+  if (data) return data
+
   if (semId === 's1') {
     return [
       { id: 'w1', title: '🚀 SEMAINE 1 — Démarrage' },
@@ -64,8 +51,7 @@ export function getSNWeeks(semId: string): SNWeek[] {
       { id: 'w3', title: '🏁 SEMAINE 3 — Révisions finales' }
     ]
   }
-  
-  // Default for new semesters: just 1 week to start
+
   return [
     { id: 'w1', title: '🚀 SEMAINE 1' }
   ]
@@ -74,84 +60,61 @@ export function getSNWeeks(semId: string): SNWeek[] {
 export function addSNWeek(semId: string): void {
   const weeks = getSNWeeks(semId)
   const nextNum = weeks.length + 1
-  const id = 'w' + Date.now().toString(36)
+  const id = generateId('w')
   weeks.push({ id, title: `✨ SEMAINE ${nextNum}` })
-  localStorage.setItem(SN_WEEKS_KEY_PREFIX + semId, JSON.stringify(weeks))
+  saveLocalStorage(SN_WEEKS_KEY_PREFIX + semId, weeks)
 }
 
 export function deleteSNWeek(semId: string, weekId: string): void {
   let weeks = getSNWeeks(semId)
   weeks = weeks.filter(w => w.id !== weekId)
-  localStorage.setItem(SN_WEEKS_KEY_PREFIX + semId, JSON.stringify(weeks))
-  
-  // Clean up associated custom revisions
-  try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    if (data) {
-      const all = JSON.parse(data)
-      const listId = semId === 's1' && (weekId === 'w1' || weekId === 'w2' || weekId === 'w3') 
-        ? `sn-${weekId}` 
-        : `sn-${weekId}-${semId}`
-      delete all[listId]
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
-    }
-  } catch {}
+  saveLocalStorage(SN_WEEKS_KEY_PREFIX + semId, weeks)
+
+  const data = safeLocalStorage<Record<string, Record<number, Partial<RevisionDay>>>>(STORAGE_KEY, {})
+  const listId = semId === 's1' && (weekId === 'w1' || weekId === 'w2' || weekId === 'w3')
+    ? `sn-${weekId}`
+    : `sn-${weekId}-${semId}`
+  delete data[listId]
+  saveLocalStorage(STORAGE_KEY, data)
 }
 
 export function getCustomRevisions(listId: string): Record<number, Partial<RevisionDay>> {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    const all = data ? JSON.parse(data) : {}
-    return all[listId] || {}
-  } catch {
-    return {}
-  }
+  const all = safeLocalStorage<Record<string, Record<number, Partial<RevisionDay>>>>(STORAGE_KEY, {})
+  return all[listId] || {}
 }
 
 export function saveCustomRevision(listId: string, dayIndex: number, patch: Partial<RevisionDay>) {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    const all = data ? JSON.parse(data) : {}
-    if (!all[listId]) all[listId] = {}
-    
-    const existing = all[listId][dayIndex] || {}
-    all[listId][dayIndex] = { ...existing, ...patch }
-    
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
-  } catch (e) {
-    console.error('Failed to save custom revision', e)
+  const all = safeLocalStorage<Record<string, Record<number, Partial<RevisionDay>>>>(STORAGE_KEY, {})
+  if (!all[listId]) {
+    all[listId] = {}
   }
+
+  const existing = all[listId][dayIndex] || {}
+  all[listId][dayIndex] = { ...existing, ...patch }
+
+  saveLocalStorage(STORAGE_KEY, all)
 }
 
 // ─── Jours supplémentaires ────────────────────────────────────────────────────
 const EXTRA_DAYS_KEY = 'planning_extra_days'
 
 export function getExtraDays(listId: string): RevisionDay[] {
-  try {
-    const data = localStorage.getItem(EXTRA_DAYS_KEY)
-    const all = data ? JSON.parse(data) : {}
-    return all[listId] || []
-  } catch { return [] }
+  const all = safeLocalStorage<Record<string, RevisionDay[]>>(EXTRA_DAYS_KEY, {})
+  return all[listId] || []
 }
 
 export function addExtraDay(listId: string, day: RevisionDay): void {
-  try {
-    const data = localStorage.getItem(EXTRA_DAYS_KEY)
-    const all = data ? JSON.parse(data) : {}
-    if (!all[listId]) all[listId] = []
-    all[listId].push(day)
-    localStorage.setItem(EXTRA_DAYS_KEY, JSON.stringify(all))
-  } catch (e) { console.error('Failed to add extra day', e) }
+  const all = safeLocalStorage<Record<string, RevisionDay[]>>(EXTRA_DAYS_KEY, {})
+  if (!all[listId]) all[listId] = []
+  all[listId].push(day)
+  saveLocalStorage(EXTRA_DAYS_KEY, all)
 }
 
 export function deleteExtraDay(listId: string, extraIndex: number): void {
-  try {
-    const data = localStorage.getItem(EXTRA_DAYS_KEY)
-    const all = data ? JSON.parse(data) : {}
-    if (!all[listId]) return
-    all[listId].splice(extraIndex, 1)
-    localStorage.setItem(EXTRA_DAYS_KEY, JSON.stringify(all))
-  } catch (e) { console.error('Failed to delete extra day', e) }
+  const all = safeLocalStorage<Record<string, RevisionDay[]>>(EXTRA_DAYS_KEY, {})
+  if (!all[listId]) return
+  all[listId].splice(extraIndex, 1)
+  saveLocalStorage(EXTRA_DAYS_KEY, all)
 }
 
 export function applyCustomRevisions(listId: string, days: RevisionDay[]): RevisionDay[] {

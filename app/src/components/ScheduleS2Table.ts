@@ -1,4 +1,5 @@
-import type { S2Row } from '../types'
+import type { S2Row, S2Cell } from '../types'
+import type { CustomEvent } from '../utils/customEvents'
 import { getEventsForSlot } from '../utils/customEvents'
 import { getCustomRows, type CustomRow } from '../utils/customRows'
 import { heureToMinutes } from '../utils/timeSort'
@@ -20,6 +21,10 @@ type S2Slot   = { kind: 's2';     heure: string; row: S2Row }
 type CustSlot = { kind: 'custom'; heure: string; cr: CustomRow }
 type Slot = S2Slot | CustSlot
 
+function isCustomEvent(item: S2Cell | CustomEvent): item is CustomEvent {
+  return 'id' in item
+}
+
 function renderS2Cell(cells: S2Row['jours'][number], dayIndex: number, timeIndex: number): string {
   const customEvents = getEventsForSlot(ROUTE_ID, dayIndex, timeIndex)
   const allItems = [...(cells || []), ...customEvents]
@@ -37,8 +42,8 @@ function renderS2Cell(cells: S2Row['jours'][number], dayIndex: number, timeIndex
     <div class="rounded px-1.5 py-1 mb-1 last:mb-0 text-xs ${TYPE_STYLES[c.type] ?? ''} relative group">
       <div class="font-semibold text-xs sm:text-sm">${TYPE_ICONS[c.type] ?? '📌'} ${c.label}</div>
       ${c.detail ? `<div class="opacity-70 text-[10px] sm:text-[11px]">${c.detail}</div>` : ''}
-      ${(c as any).id ? `
-        <button class="absolute top-0 right-0 p-1 bg-white/50 rounded-full opacity-0 group-hover:opacity-100 text-red-500 hover:bg-red-100 transition-all delete-event-btn" data-id="${(c as any).id}">
+      ${isCustomEvent(c) ? `
+        <button class="absolute top-0 right-0 p-1 bg-white/50 rounded-full opacity-0 group-hover:opacity-100 text-red-500 hover:bg-red-100 transition-all delete-event-btn" data-id="${c.id}">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       ` : ''}
